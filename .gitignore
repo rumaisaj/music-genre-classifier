@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+*.pyc
+dataset/
+features/
+test_audio/
+make_requirements.py
