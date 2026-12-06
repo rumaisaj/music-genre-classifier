@@ -97,12 +97,34 @@ def model_card(title, note, genre, probs, color):
 
 
 # ---------- Tab 1: Predict Genre ----------
+class _Clip:
+    """A small holder, so a microphone recording works exactly like an uploaded file."""
+    def __init__(self, name, data):
+        self.name = name
+        self._data = data
+
+    def getvalue(self):
+        return self._data
+
+
 def prediction_tab():
-    section_title("Upload your track", "Supported formats: WAV and MP3 · at least 3 seconds long")
-    uploaded = st.file_uploader("Upload an audio file", label_visibility="collapsed")
-    if uploaded is None:
-        st.info("Drop a WAV or MP3 file above to begin.")
-        return
+    section_title("Upload or record your track",
+                  "Supported formats: WAV and MP3 · at least 3 seconds long")
+    source = st.radio("Audio source", ["Upload a file", "Record with microphone"],
+                      horizontal=True, label_visibility="collapsed")
+
+    if source == "Upload a file":
+        uploaded = st.file_uploader("Upload an audio file", label_visibility="collapsed")
+        if uploaded is None:
+            st.info("Drop a WAV or MP3 file above to begin.")
+            return
+    else:
+        recording = st.audio_input("Record audio", sample_rate=22050)
+        if recording is None:
+            st.info("Press the microphone button, play some music near your microphone "
+                    "for at least 5 seconds, then press stop.")
+            return
+        uploaded = _Clip("microphone_recording.wav", recording.getvalue())
 
     file_bytes = uploaded.getvalue()
 
