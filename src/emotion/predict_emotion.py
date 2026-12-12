@@ -39,8 +39,8 @@ def _load_models():
     """Loads the models only once, then reuses them."""
     if not _models:
         _models["cnn"] = keras.models.load_model(MODEL_DIR / "urduser_cnn_4_noise.keras")
-        _models["mlp"] = keras.models.load_model(MODEL_DIR / "urduser_mlp_4.keras")
-        _models["scaler"] = joblib.load(MODEL_DIR / "urduser_mlp_4_scaler.joblib")
+        _models["mlp"] = keras.models.load_model(MODEL_DIR / "urduser_mlp_4_noise.keras")
+        _models["scaler"] = joblib.load(MODEL_DIR / "urduser_mlp_4_noise_scaler.joblib")
     return _models
 
 

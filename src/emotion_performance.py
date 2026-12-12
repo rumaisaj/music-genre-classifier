@@ -1,4 +1,4 @@
-﻿# src/emotion_performance.py
+# src/emotion_performance.py
 # Performance of the voice emotion models (4 emotions). It only reads saved results.
 # It is never mixed with the genre results, because they are different tasks.
 
@@ -16,9 +16,10 @@ from extra_styles import section_title, kpi_card
 EMO_DIR = config.RESULTS_DIR / "emotion"
 CHANCE = 25.0
 
-# (file name, label, color)
+# (file name, label, color)  MLP = pink family, CNN = gold / cream family
 MODELS = [
     ("urduser_mlp_4", "MLP", ROSE),
+    ("urduser_mlp_4_noise", "MLP + noise", "#F2B8C6"),
     ("urduser_cnn_4", "CNN", LILAC),
     ("urduser_cnn_4_noise", "CNN + noise", TEXT),
 ]
@@ -47,7 +48,7 @@ def accuracy_chart(items):
         bars = ax.bar(x + (i - (len(items) - 1) / 2) * width, vals, width, color=color, label=label)
         for bar in bars:
             ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.2,
-                    f"{bar.get_height():.1f}%", ha="center", fontsize=9, fontweight="bold")
+                    f"{bar.get_height():.1f}", ha="center", fontsize=8, fontweight="bold")
     ax.axhline(CHANCE, color=BAR_GRAY, linestyle="--", linewidth=1)
     ax.text(len(labels) - 0.5, CHANCE + 1.5, "chance 25%", color=BAR_GRAY, ha="right", fontsize=9)
     ax.set_xticks(x)
@@ -136,11 +137,13 @@ def show():
                   "4 emotions (angry, happy, neutral, sad) · tested on 400 clips of 2 speakers "
                   "that the models never saw in training")
 
+    # Summary cards: best model first, chance level last
     ranked = sorted(items, key=lambda t: -t[2]["clip_accuracy"])
     cols = st.columns(len(items) + 1)
     for col, (label, color, res) in zip(cols, ranked):
-        col.markdown(kpi_card(f"{label} · Clip accuracy", f"{res['clip_accuracy'] * 100:.1f}%",
-                              f"Macro F1 {res['macro_f1'] * 100:.1f}%", color), unsafe_allow_html=True)
+        col.markdown(kpi_card(f"{label} · Accuracy", f"{res['clip_accuracy'] * 100:.1f}%",
+                              f"Clip level · Macro F1 {res['macro_f1'] * 100:.1f}%", color),
+                     unsafe_allow_html=True)
     cols[-1].markdown(kpi_card("Chance level", f"{CHANCE:.0f}%", "Random guessing, 4 emotions",
                                BAR_GRAY), unsafe_allow_html=True)
 
@@ -159,10 +162,12 @@ def show():
 
     section_title("Confusion matrices",
                   "Rows are the real emotion, columns are the predicted emotion.")
-    for col, (label, color, res) in zip(st.columns(len(items)), items):
-        with col:
-            with st.container(border=True):
-                show_fig(confusion_chart(res, color, label))
+    for start in range(0, len(items), 2):                 # two matrices per row
+        row_items = items[start:start + 2]
+        for col, (label, color, res) in zip(st.columns(2), row_items):
+            with col:
+                with st.container(border=True):
+                    show_fig(confusion_chart(res, color, label))
 
     section_title("Robustness to background noise",
                   "Same unseen-speaker clips with hiss noise added (100 clips)")
@@ -173,7 +178,8 @@ def show():
     })
     st.dataframe(table, hide_index=True)
     st.caption("Before noise training the CNN answered 'sad' for most noisy clips. "
-               "Noise training costs about 3 points on clean audio but gains over 20 points on noisy audio.")
+               "Noise training costs about 3 points on clean audio but gains over 20 points on noisy audio. "
+               "This table was measured for the CNN only.")
 
     with st.expander("See validation curves"):
         show_fig(curves_chart(items))

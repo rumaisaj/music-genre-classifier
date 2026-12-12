@@ -135,11 +135,14 @@ h2, h3 {
   color: #171719; border-color: #E3C98F;
 }
 
-[data-testid="stAlert"] {
-  border-radius: 14px; background: rgba(114, 47, 69, 0.35);
-  border: 1px solid rgba(198, 161, 91, 0.30); color: #E8DFD5;
+/* Info / success / warning / error boxes */
+[data-testid="stAlert"], [data-testid="stAlertContainer"], div[data-baseweb="notification"] {
+  border-radius: 14px !important; background: rgba(114, 47, 69, 0.35) !important;
+  border: 1px solid rgba(198, 161, 91, 0.30) !important; color: #E8DFD5 !important;
 }
-[data-testid="stAlert"] p, [data-testid="stAlert"] div { color: #E8DFD5; }
+[data-testid="stAlert"] p, [data-testid="stAlert"] div,
+[data-testid="stAlertContainer"] p, [data-testid="stAlertContainer"] div { color: #E8DFD5 !important; }
+
 [data-testid="stExpander"] { border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
 div[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 18px; }
 

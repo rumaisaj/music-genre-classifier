@@ -60,19 +60,26 @@ _CSS = """
 /* ---------- Dashboard KPI cards ---------- */
 .gf-kpi {
   background: #4A1022; border: 1px solid rgba(198, 161, 91, 0.22);
-  border-top: 4px solid var(--accent); border-radius: 18px; padding: 16px 20px;
+  border-top: 4px solid var(--accent); border-radius: 18px; padding: 16px 18px;
+  min-height: 132px; margin-bottom: 14px;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .gf-kpi:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); }
-.gf-kpi-label { color: #B9A99B; font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
-.gf-kpi-value { font-family: 'Anton', sans-serif; font-size: 2.6rem; color: var(--accent); line-height: 1.15; }
-.gf-kpi-sub { color: #B9A99B; font-size: 0.85rem; }
+.gf-kpi-label {
+  color: #B9A99B; font-size: 0.72rem; letter-spacing: 0.08em;
+  text-transform: uppercase; white-space: nowrap;
+}
+.gf-kpi-value {
+  font-family: 'Anton', sans-serif; font-size: 2.2rem; color: var(--accent); line-height: 1.15;
+}
+.gf-kpi-sub { color: #B9A99B; font-size: 0.78rem; white-space: nowrap; }
 
 @media (max-width: 768px) {
   .gf-result { flex-direction: column; text-align: center; padding: 22px 18px; }
   .gf-result-genre { font-size: 2.6rem; }
   .gf-result-icon { width: 88px; height: 88px; font-size: 2.8rem; }
   .gf-meter { margin: 0 auto; }
+  .gf-kpi-label, .gf-kpi-sub { white-space: normal; }
 }
 </style>
 """
