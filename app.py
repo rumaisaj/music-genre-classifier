@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 import config
 from predict import load_audio, predict_genre, AudioError
 from performance_page import show as show_performance
+from emotion_page import show as show_emotion
 from styles import apply_theme, render_header, set_chart_style, LILAC, ROSE, BAR_GRAY
 from extra_styles import apply_extra_theme, section_title
 from player import show_html, vinyl_player_html, inspection_html, MAX_PLAYER_BYTES
@@ -206,10 +207,14 @@ def prediction_tab():
 # ---------- Header and navigation ----------
 render_header()
 
-tab_predict, tab_performance = st.tabs(["Predict Genre", "Model Performance"])
+tab_predict, tab_emotion, tab_performance = st.tabs(
+    ["Predict Genre", "Voice Emotion", "Model Performance"])
 
 with tab_predict:
     prediction_tab()
+
+with tab_emotion:
+    show_emotion()
 
 with tab_performance:
     show_performance()

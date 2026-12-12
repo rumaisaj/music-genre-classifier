@@ -10,9 +10,10 @@ from matplotlib.colors import LinearSegmentedColormap
 import config
 from styles import LILAC, ROSE, CARD, TEXT, BAR_GRAY
 from extra_styles import section_title, kpi_card
+from emotion_performance import show as show_emotion_performance
 
 MLP_COLOR = ROSE        # MLP is always rose
-CNN_COLOR = LILAC       # CNN is always lilac
+CNN_COLOR = LILAC       # CNN is always gold
 
 
 def load_results(name):
@@ -100,7 +101,7 @@ def confusion_chart(result, color, title):
         for j in range(cm.shape[1]):
             value = cm[i, j]
             if value > threshold:
-                text_color = "#1B1820"
+                text_color = "#171719"
             elif value > 0:
                 text_color = TEXT
             else:
@@ -115,7 +116,7 @@ def confusion_chart(result, color, title):
     return fig
 
 
-def show():
+def show_genre():
     mlp = load_results("mlp")
     cnn = load_results("cnn")
     if mlp is None or cnn is None:
@@ -166,3 +167,12 @@ def show():
             path = config.RESULTS_DIR / f"{name}_training_curves.png"
             if path.exists():
                 col.image(str(path), caption=f"{name.upper()} training")
+
+
+def show():
+    view = st.radio("Task", ["Music Genre", "Voice Emotion"], horizontal=True,
+                    label_visibility="collapsed", key="perf_view")
+    if view == "Music Genre":
+        show_genre()
+    else:
+        show_emotion_performance()

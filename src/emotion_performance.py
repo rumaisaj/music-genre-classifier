@@ -1,0 +1,184 @@
+﻿# src/emotion_performance.py
+# Performance of the voice emotion models (4 emotions). It only reads saved results.
+# It is never mixed with the genre results, because they are different tasks.
+
+import json
+import numpy as np
+import pandas as pd
+import streamlit as st
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+
+import config
+from styles import LILAC, ROSE, CARD, TEXT, BAR_GRAY
+from extra_styles import section_title, kpi_card
+
+EMO_DIR = config.RESULTS_DIR / "emotion"
+CHANCE = 25.0
+
+# (file name, label, color)
+MODELS = [
+    ("urduser_mlp_4", "MLP", ROSE),
+    ("urduser_cnn_4", "CNN", LILAC),
+    ("urduser_cnn_4_noise", "CNN + noise", TEXT),
+]
+
+
+def load(tag):
+    path = EMO_DIR / f"{tag}.json"
+    if not path.exists():
+        return None
+    with open(path) as f:
+        return json.load(f)
+
+
+def show_fig(fig):
+    st.pyplot(fig)
+    plt.close(fig)
+
+
+def accuracy_chart(items):
+    labels = ["Clip accuracy", "Macro F1"]
+    x = np.arange(len(labels))
+    width = 0.8 / len(items)
+    fig, ax = plt.subplots(figsize=(7, 4.4))
+    for i, (label, color, res) in enumerate(items):
+        vals = [res["clip_accuracy"] * 100, res["macro_f1"] * 100]
+        bars = ax.bar(x + (i - (len(items) - 1) / 2) * width, vals, width, color=color, label=label)
+        for bar in bars:
+            ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.2,
+                    f"{bar.get_height():.1f}%", ha="center", fontsize=9, fontweight="bold")
+    ax.axhline(CHANCE, color=BAR_GRAY, linestyle="--", linewidth=1)
+    ax.text(len(labels) - 0.5, CHANCE + 1.5, "chance 25%", color=BAR_GRAY, ha="right", fontsize=9)
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels)
+    ax.set_ylim(0, 100)
+    ax.set_ylabel("Score (%)")
+    ax.set_title("Test scores on unseen speakers")
+    ax.yaxis.grid(True, color=BAR_GRAY, alpha=0.35)
+    ax.set_axisbelow(True)
+    ax.legend(frameon=False, loc="upper right", fontsize=8)
+    fig.tight_layout()
+    return fig
+
+
+def recall_chart(items):
+    emotions = items[0][2]["emotions"]
+    y = np.arange(len(emotions))
+    height = 0.8 / len(items)
+    fig, ax = plt.subplots(figsize=(7, 4.4))
+    for i, (label, color, res) in enumerate(items):
+        vals = [res["report"][e]["recall"] * 100 for e in emotions]
+        ax.barh(y + (i - (len(items) - 1) / 2) * height, vals, height, color=color, label=label)
+    ax.set_yticks(y)
+    ax.set_yticklabels(emotions)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 105)
+    ax.set_xlabel("Recall (% of clips of this emotion found)")
+    ax.set_title("Recall of each emotion")
+    ax.xaxis.grid(True, color=BAR_GRAY, alpha=0.35)
+    ax.set_axisbelow(True)
+    ax.legend(frameon=False, loc="lower right", fontsize=8)
+    fig.tight_layout()
+    return fig
+
+
+def confusion_chart(res, color, title):
+    cm = np.array(res["confusion_matrix"])
+    names = res["emotions"]
+    cmap = LinearSegmentedColormap.from_list("model", [CARD, color])
+    fig, ax = plt.subplots(figsize=(4.6, 4.2))
+    ax.imshow(cm, cmap=cmap)
+    ax.set_xticks(range(len(names)))
+    ax.set_xticklabels(names, rotation=45, ha="right")
+    ax.set_yticks(range(len(names)))
+    ax.set_yticklabels(names)
+    ax.tick_params(length=0)
+    threshold = cm.max() / 2
+    for i in range(cm.shape[0]):
+        for j in range(cm.shape[1]):
+            v = cm[i, j]
+            c = "#171719" if v > threshold else (TEXT if v > 0 else BAR_GRAY)
+            ax.text(j, i, str(v), ha="center", va="center", color=c, fontsize=10)
+    for side in ax.spines.values():
+        side.set_visible(False)
+    ax.set_xlabel("Predicted emotion")
+    ax.set_ylabel("Real emotion")
+    ax.set_title(title, fontsize=10)
+    fig.tight_layout()
+    return fig
+
+
+def curves_chart(items):
+    fig, ax = plt.subplots(figsize=(7, 3.6))
+    for label, color, res in items:
+        ax.plot(np.array(res["history"]["val_accuracy"]) * 100, color=color, label=label)
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel("Validation accuracy (%)")
+    ax.set_title("Validation accuracy during training")
+    ax.yaxis.grid(True, color=BAR_GRAY, alpha=0.35)
+    ax.legend(frameon=False, fontsize=8)
+    fig.tight_layout()
+    return fig
+
+
+def show():
+    items = []
+    for tag, label, color in MODELS:
+        res = load(tag)
+        if res is not None:
+            items.append((label, color, res))
+    if not items:
+        st.error("Emotion results not found in results/emotion. Train the emotion models first.")
+        return
+
+    section_title("Voice emotion analytics",
+                  "4 emotions (angry, happy, neutral, sad) · tested on 400 clips of 2 speakers "
+                  "that the models never saw in training")
+
+    ranked = sorted(items, key=lambda t: -t[2]["clip_accuracy"])
+    cols = st.columns(len(items) + 1)
+    for col, (label, color, res) in zip(cols, ranked):
+        col.markdown(kpi_card(f"{label} · Clip accuracy", f"{res['clip_accuracy'] * 100:.1f}%",
+                              f"Macro F1 {res['macro_f1'] * 100:.1f}%", color), unsafe_allow_html=True)
+    cols[-1].markdown(kpi_card("Chance level", f"{CHANCE:.0f}%", "Random guessing, 4 emotions",
+                               BAR_GRAY), unsafe_allow_html=True)
+
+    st.info("Accuracy alone can hide weak emotions, so the charts also show F1 and the recall "
+            "of every emotion. These scores belong to the emotion task only. "
+            "They must not be compared with the genre scores.")
+
+    section_title("Score comparison", "Overall scores and the recall of every emotion")
+    c1, c2 = st.columns(2)
+    with c1:
+        with st.container(border=True):
+            show_fig(accuracy_chart(items))
+    with c2:
+        with st.container(border=True):
+            show_fig(recall_chart(items))
+
+    section_title("Confusion matrices",
+                  "Rows are the real emotion, columns are the predicted emotion.")
+    for col, (label, color, res) in zip(st.columns(len(items)), items):
+        with col:
+            with st.container(border=True):
+                show_fig(confusion_chart(res, color, label))
+
+    section_title("Robustness to background noise",
+                  "Same unseen-speaker clips with hiss noise added (100 clips)")
+    table = pd.DataFrame({
+        "Condition": ["Clean audio", "Hiss noise 30 dB (light)", "Hiss noise 20 dB (medium)"],
+        "CNN (before)": ["65.0%", "44.0%", "46.0%"],
+        "CNN + noise training": ["63.0%", "67.0%", "69.0%"],
+    })
+    st.dataframe(table, hide_index=True)
+    st.caption("Before noise training the CNN answered 'sad' for most noisy clips. "
+               "Noise training costs about 3 points on clean audio but gains over 20 points on noisy audio.")
+
+    with st.expander("See validation curves"):
+        show_fig(curves_chart(items))
+
+    st.warning("Limits: the models are trained on acted Urdu speech from about 10 speakers. "
+               "They predict the emotion in the sound of a voice, not the real feeling of a person, "
+               "and they are weaker on soft, calm voice notes and on other languages. "
+               "Happy and neutral are confused most often.")

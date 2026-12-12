@@ -1,43 +1,44 @@
 # src/styles.py
 # The look and feel of Genrefier: colors, CSS, header and chart style.
+# Theme: Burgundy + Black + Gold
 
 import streamlit as st
 import matplotlib.pyplot as plt
 
-# ---------- Color palette (taken from the inspiration picture) ----------
-BG = "#2B2830"
-CARD = "#36323D"
-CARD_LIGHT = "#3F3A48"
-INK = "#141216"
-VIOLET = "#7A6A9E"
-LILAC = "#A99BC7"
-TEXT = "#EDEAF3"
-MUTED = "#A8A2B5"
-BAR_GRAY = "#5A5466"
-ROSE = "#D98BA9"          # used later to tell the MLP and CNN apart
+# ---------- Color palette ----------
+BG = "#171719"            # black (page background)
+CARD = "#4A1022"          # dark burgundy (cards, panels)
+CARD_LIGHT = "#5C1A2D"
+INK = "#171719"
+VIOLET = "#722F45"        # light burgundy (borders, hover)
+LILAC = "#C6A15B"         # gold (main accent; CNN color in charts)
+TEXT = "#E8DFD5"          # cream
+MUTED = "#B9A99B"
+BAR_GRAY = "#7D5663"      # neutral bars
+ROSE = "#D4788F"          # used to tell the MLP from the CNN
 
 _CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  --bg: #2B2830;
-  --card: #36323D;
-  --card-light: #3F3A48;
-  --ink: #141216;
-  --violet: #7A6A9E;
-  --lilac: #A99BC7;
-  --text: #EDEAF3;
-  --muted: #A8A2B5;
-  --line: rgba(237, 234, 243, 0.10);
+  --bg: #171719;
+  --card: #4A1022;
+  --card-light: #5C1A2D;
+  --ink: #171719;
+  --violet: #722F45;
+  --lilac: #C6A15B;
+  --text: #E8DFD5;
+  --muted: #B9A99B;
+  --line: rgba(198, 161, 91, 0.22);
 }
 
 html, body, .stApp, [class*="css"] { font-family: 'Inter', sans-serif; }
 
 .stApp {
   background:
-    radial-gradient(1000px 520px at 88% -8%, rgba(169, 155, 199, 0.18), transparent 60%),
-    radial-gradient(800px 480px at -5% 105%, rgba(122, 106, 158, 0.16), transparent 60%),
+    radial-gradient(1000px 520px at 88% -8%, rgba(114, 47, 69, 0.38), transparent 60%),
+    radial-gradient(800px 480px at -5% 105%, rgba(74, 16, 34, 0.45), transparent 60%),
     var(--bg);
 }
 
@@ -56,28 +57,28 @@ h2, h3 {
 .gf-header {
   display: flex; align-items: center; justify-content: space-between;
   padding: 20px 28px; margin-bottom: 18px; border-radius: 22px;
-  background: linear-gradient(120deg, rgba(122, 106, 158, 0.40), rgba(54, 50, 61, 0.92));
+  background: linear-gradient(120deg, rgba(114, 47, 69, 0.75), rgba(74, 16, 34, 0.95));
   border: 1px solid var(--line);
   position: relative; overflow: hidden;
 }
 .gf-header::after {
   content: ""; position: absolute; right: -50px; top: -70px;
   width: 280px; height: 280px; pointer-events: none;
-  background: radial-gradient(circle, rgba(237, 234, 243, 0.14), transparent 65%);
+  background: radial-gradient(circle, rgba(198, 161, 91, 0.20), transparent 65%);
 }
 .gf-brand { display: flex; align-items: center; gap: 18px; z-index: 1; }
 .gf-logo { width: 62px; height: 62px; transition: transform 1s ease; }
 .gf-header:hover .gf-logo { transform: rotate(180deg); }
 .gf-name {
   font-family: 'Anton', sans-serif; font-size: 2.7rem; line-height: 1;
-  letter-spacing: 0.09em; color: var(--text);
+  letter-spacing: 0.09em; color: var(--lilac);
 }
-.gf-tag { color: var(--muted); margin-top: 6px; font-size: 1rem; }
+.gf-tag { color: var(--text); opacity: 0.8; margin-top: 6px; font-size: 1rem; }
 
 .gf-eq { display: flex; align-items: flex-end; gap: 5px; height: 46px; z-index: 1; }
 .gf-eq span {
   width: 6px; border-radius: 3px; height: 12px;
-  background: linear-gradient(var(--lilac), var(--violet));
+  background: linear-gradient(#E3C98F, #C6A15B);
   animation: gf-bounce 1.2s ease-in-out infinite;
 }
 .gf-eq span:nth-child(2) { animation-delay: 0.15s; }
@@ -99,13 +100,13 @@ h2, h3 {
 }
 .stTabs [data-baseweb="tab"] p { font-weight: 600; font-size: 1.05rem; }
 .stTabs [data-baseweb="tab"]:hover {
-  background: rgba(169, 155, 199, 0.14); color: var(--text); transform: translateY(-1px);
+  background: rgba(198, 161, 91, 0.14); color: var(--text); transform: translateY(-1px);
 }
 .stTabs [aria-selected="true"] {
-  background: linear-gradient(120deg, var(--violet), var(--lilac)) !important;
-  color: #1B1820 !important;
+  background: linear-gradient(120deg, #B08D45, #D9BC7C) !important;
+  color: #171719 !important;
 }
-.stTabs [aria-selected="true"] p { color: #1B1820 !important; }
+.stTabs [aria-selected="true"] p { color: #171719 !important; }
 .stTabs [data-baseweb="tab-highlight"],
 .stTabs [data-baseweb="tab-border"] { display: none; }
 
@@ -118,26 +119,33 @@ h2, h3 {
 
 [data-testid="stFileUploaderDropzone"] {
   border: 2px dashed var(--lilac); border-radius: 18px;
-  background: rgba(169, 155, 199, 0.07); transition: all 0.25s ease;
+  background: rgba(198, 161, 91, 0.06); transition: all 0.25s ease;
 }
 [data-testid="stFileUploaderDropzone"]:hover {
-  background: rgba(169, 155, 199, 0.15); border-color: var(--text);
+  background: rgba(198, 161, 91, 0.14); border-color: var(--text);
 }
 
 .stButton > button {
   border-radius: 999px; padding: 0.6rem 1.8rem; font-weight: 600;
-  border: 1px solid var(--lilac); background: linear-gradient(120deg, var(--violet), var(--lilac));
-  color: #1B1820; transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid var(--lilac); background: linear-gradient(120deg, #B08D45, #D9BC7C);
+  color: #171719; transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-.stButton > button:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(169, 155, 199, 0.35); }
+.stButton > button:hover {
+  transform: translateY(-2px); box-shadow: 0 8px 22px rgba(198, 161, 91, 0.35);
+  color: #171719; border-color: #E3C98F;
+}
 
-[data-testid="stAlert"] { border-radius: 14px; }
+[data-testid="stAlert"] {
+  border-radius: 14px; background: rgba(114, 47, 69, 0.35);
+  border: 1px solid rgba(198, 161, 91, 0.30); color: #E8DFD5;
+}
+[data-testid="stAlert"] p, [data-testid="stAlert"] div { color: #E8DFD5; }
 [data-testid="stExpander"] { border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
 div[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 18px; }
 
-/* Prediction badge (will be redesigned in Section D) */
+/* Prediction badge */
 .badge {
-  background: rgba(169, 155, 199, 0.16); color: var(--lilac);
+  background: rgba(198, 161, 91, 0.14); color: var(--lilac);
   font-family: 'Anton', sans-serif; font-size: 2.2rem; letter-spacing: 0.08em;
   padding: 10px 18px; border-radius: 14px; text-align: center;
 }
@@ -159,12 +167,12 @@ div[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 18px; }
 _HEADER = """<div class="gf-header">
 <div class="gf-brand">
 <svg class="gf-logo" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-<circle cx="24" cy="24" r="22" fill="#141216" stroke="#A99BC7" stroke-width="1.5"/>
-<circle cx="24" cy="24" r="17" fill="none" stroke="#3F3A48" stroke-width="1"/>
-<circle cx="24" cy="24" r="12.5" fill="none" stroke="#3F3A48" stroke-width="1"/>
-<path d="M9 15 A17 17 0 0 1 21 7" stroke="#EDEAF3" stroke-opacity="0.35" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-<circle cx="24" cy="24" r="7.5" fill="#7A6A9E"/>
-<circle cx="24" cy="24" r="1.7" fill="#141216"/>
+<circle cx="24" cy="24" r="22" fill="#171719" stroke="#C6A15B" stroke-width="1.5"/>
+<circle cx="24" cy="24" r="17" fill="none" stroke="#5C1A2D" stroke-width="1"/>
+<circle cx="24" cy="24" r="12.5" fill="none" stroke="#5C1A2D" stroke-width="1"/>
+<path d="M9 15 A17 17 0 0 1 21 7" stroke="#E8DFD5" stroke-opacity="0.4" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+<circle cx="24" cy="24" r="7.5" fill="#722F45"/>
+<circle cx="24" cy="24" r="1.7" fill="#C6A15B"/>
 </svg>
 <div>
 <div class="gf-name">GENREFIER</div>
