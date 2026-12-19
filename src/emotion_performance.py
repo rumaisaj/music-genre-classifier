@@ -169,17 +169,24 @@ def show():
                 with st.container(border=True):
                     show_fig(confusion_chart(res, color, label))
 
-    section_title("Robustness to background noise",
+        section_title("Robustness to background noise",
                   "Same unseen-speaker clips with hiss noise added (100 clips)")
-    table = pd.DataFrame({
-        "Condition": ["Clean audio", "Hiss noise 30 dB (light)", "Hiss noise 20 dB (medium)"],
-        "CNN (before)": ["65.0%", "44.0%", "46.0%"],
-        "CNN + noise training": ["63.0%", "67.0%", "69.0%"],
-    })
-    st.dataframe(table, hide_index=True)
-    st.caption("Before noise training the CNN answered 'sad' for most noisy clips. "
-               "Noise training costs about 3 points on clean audio but gains over 20 points on noisy audio. "
-               "This table was measured for the CNN only.")
+    noise_path = EMO_DIR / "noise_table.json"
+    if noise_path.exists():
+        with open(noise_path) as f:
+            noise = json.load(f)
+        table = pd.DataFrame({"Condition": noise["conditions"]})
+        for model_name, values in noise["models"].items():
+            table[model_name] = [f"{v:.1f}%" for v in values]
+        st.dataframe(table, hide_index=True)
+        st.caption("Accuracy on 100 clips (25 per emotion) from the 2 speakers the models never saw. "
+                   "'Noise training' means the model also learned from noisy copies of the training clips. "
+                   "Noise training helped both models on noisy audio and cost a few points on clean audio. "
+                   "With only 100 clips a score can move by about 9 points by chance, so small "
+                   "differences are not real differences. The noise is artificial hiss, not real "
+                   "WhatsApp noise.")
+    else:
+        st.info("Noise results not found. Run src/emotion/noise_table.py first.")
 
     with st.expander("See validation curves"):
         show_fig(curves_chart(items))

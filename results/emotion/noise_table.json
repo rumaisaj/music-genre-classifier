@@ -1,0 +1,31 @@
+{
+  "clips": 100,
+  "clips_per_emotion": 25,
+  "conditions": [
+    "Clean audio",
+    "Hiss noise 30 dB (light)",
+    "Hiss noise 20 dB (medium)"
+  ],
+  "models": {
+    "CNN (before)": [
+      65.0,
+      44.0,
+      46.0
+    ],
+    "CNN + noise training": [
+      63.0,
+      67.0,
+      69.0
+    ],
+    "MLP (before)": [
+      61.0,
+      55.0,
+      42.0
+    ],
+    "MLP + noise training": [
+      58.0,
+      63.0,
+      62.0
+    ]
+  }
+}
