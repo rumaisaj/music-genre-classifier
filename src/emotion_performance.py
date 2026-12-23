@@ -169,7 +169,7 @@ def show():
                 with st.container(border=True):
                     show_fig(confusion_chart(res, color, label))
 
-        section_title("Robustness to background noise",
+    section_title("Robustness to background noise",
                   "Same unseen-speaker clips with hiss noise added (100 clips)")
     noise_path = EMO_DIR / "noise_table.json"
     if noise_path.exists():
