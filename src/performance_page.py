@@ -12,8 +12,7 @@ from styles import LILAC, ROSE, CARD, TEXT, BAR_GRAY
 from extra_styles import section_title, kpi_card
 from emotion_performance import show as show_emotion_performance
 
-MLP_COLOR = ROSE        # MLP is always rose
-CNN_COLOR = LILAC       # CNN is always gold
+COLORS = {"CNN": LILAC, "MLP": ROSE, "YAMNet": "#6FB3A8"}
 
 
 def load_results(name):
@@ -29,48 +28,42 @@ def show_fig(fig):
     plt.close(fig)
 
 
-def comparison_chart(mlp, cnn):
+def comparison_chart(results):
     labels = ["Segment level", "Track level"]
-    mlp_vals = [mlp["segment_accuracy"] * 100, mlp["track_accuracy"] * 100]
-    cnn_vals = [cnn["segment_accuracy"] * 100, cnn["track_accuracy"] * 100]
     x = np.arange(len(labels))
-    width = 0.34
+    width = 0.8 / len(results)
 
     fig, ax = plt.subplots(figsize=(7, 4.6))
-    bars1 = ax.bar(x - width / 2, mlp_vals, width, color=MLP_COLOR, label="MLP")
-    bars2 = ax.bar(x + width / 2, cnn_vals, width, color=CNN_COLOR, label="CNN")
-    for bars in (bars1, bars2):
-        for bar in bars:
-            ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.5,
-                    f"{bar.get_height():.1f}%", ha="center", fontweight="bold")
+    for i, r in enumerate(results):
+        values = [r["segment_accuracy"] * 100, r["track_accuracy"] * 100]
+        position = x - 0.4 + width / 2 + i * width
+        bars = ax.bar(position, values, width, color=COLORS[r["model"]], label=r["model"])
+        ax.bar_label(bars, fmt="%.1f%%", padding=3, fontsize=9)
     ax.set_xticks(x)
     ax.set_xticklabels(labels)
     ax.set_yticks(range(0, 101, 20))
-    ax.set_ylim(0, 112)
+    ax.set_ylim(0, 115)
     ax.set_ylabel("Accuracy (%)")
-    ax.set_title("MLP vs CNN: test accuracy")
+    ax.set_title("Test accuracy of all models")
     ax.yaxis.grid(True, color=BAR_GRAY, alpha=0.35)
     ax.set_axisbelow(True)
-    ax.legend(frameon=False, loc="upper left", ncol=2)
+    ax.legend(frameon=False, loc="upper left", ncol=3)
     fig.tight_layout()
     return fig
 
 
-def genre_chart(mlp, cnn):
+def genre_chart(results):
     """Accuracy of every genre, worked out from the saved confusion matrices."""
-    genres = mlp["genres"]
-
-    def per_genre(result):
-        cm = np.array(result["confusion_matrix"])
-        return np.diag(cm) / np.maximum(cm.sum(axis=1), 1) * 100
-
-    m_vals, c_vals = per_genre(mlp), per_genre(cnn)
+    genres = results[0]["genres"]
     y = np.arange(len(genres))
-    height = 0.38
+    height = 0.8 / len(results)
 
     fig, ax = plt.subplots(figsize=(7, 4.6))
-    ax.barh(y - height / 2, m_vals, height, color=MLP_COLOR, label="MLP")
-    ax.barh(y + height / 2, c_vals, height, color=CNN_COLOR, label="CNN")
+    for i, r in enumerate(results):
+        cm = np.array(r["confusion_matrix"])
+        values = np.diag(cm) / np.maximum(cm.sum(axis=1), 1) * 100
+        position = y - 0.4 + height / 2 + i * height
+        ax.barh(position, values, height, color=COLORS[r["model"]], label=r["model"])
     ax.set_yticks(y)
     ax.set_yticklabels(genres)
     ax.invert_yaxis()
@@ -84,10 +77,11 @@ def genre_chart(mlp, cnn):
     return fig
 
 
-def confusion_chart(result, color, title):
+def confusion_chart(result):
+    name = result["model"]
     cm = np.array(result["confusion_matrix"])
     genres = result["genres"]
-    cmap = LinearSegmentedColormap.from_list("model", [CARD, color])
+    cmap = LinearSegmentedColormap.from_list("model", [CARD, COLORS[name]])
 
     fig, ax = plt.subplots(figsize=(6, 5.6))
     ax.imshow(cm, cmap=cmap)
@@ -111,7 +105,7 @@ def confusion_chart(result, color, title):
         side.set_visible(False)
     ax.set_xlabel("Predicted genre")
     ax.set_ylabel("Real genre")
-    ax.set_title(title)
+    ax.set_title(f"{name} confusion matrix")
     fig.tight_layout()
     return fig
 
@@ -124,42 +118,49 @@ def show_genre():
                  "(train_mlp.py and train_cnn.py).")
         return
 
+    yamnet = load_results("yamnet")
+    results = [r for r in (cnn, mlp, yamnet) if r is not None]
+
     n_tracks = int(np.array(cnn["confusion_matrix"]).sum())
     section_title("Model analytics",
-                  f"MLP vs CNN, tested on {n_tracks} unseen tracks that the models never saw in training")
+                  f"All models tested on {n_tracks} unseen tracks that they never saw in training")
 
-    cards = [
-        ("CNN · Track accuracy", cnn["track_accuracy"], "Final score per song", CNN_COLOR),
-        ("MLP · Track accuracy", mlp["track_accuracy"], "Final score per song", MLP_COLOR),
-        ("CNN · Segment accuracy", cnn["segment_accuracy"], "Per 3-second piece", CNN_COLOR),
-        ("MLP · Segment accuracy", mlp["segment_accuracy"], "Per 3-second piece", MLP_COLOR),
-    ]
-    for col, (label, value, sub, color) in zip(st.columns(4), cards):
-        col.markdown(kpi_card(label, f"{value * 100:.2f}%", sub, color), unsafe_allow_html=True)
+    # Row 1: track accuracy
+    for col, r in zip(st.columns(len(results)), results):
+        col.markdown(kpi_card(f"{r['model']} · Track accuracy",
+                              f"{r['track_accuracy'] * 100:.2f}%",
+                              "Final score per song", COLORS[r["model"]]),
+                     unsafe_allow_html=True)
 
-    better = "CNN" if cnn["track_accuracy"] > mlp["track_accuracy"] else "MLP"
-    difference = abs(cnn["track_accuracy"] - mlp["track_accuracy"]) * 100
-    st.success(f"The {better} performs better, by {difference:.1f} percentage points at track level.")
+    # Row 2: segment accuracy
+    for col, r in zip(st.columns(len(results)), results):
+        piece = "10-second" if r["model"] == "YAMNet" else "3-second"
+        col.markdown(kpi_card(f"{r['model']} · Segment accuracy",
+                              f"{r['segment_accuracy'] * 100:.2f}%",
+                              f"Per {piece} piece", COLORS[r["model"]]),
+                     unsafe_allow_html=True)
+
+    ranked = sorted(results, key=lambda r: r["track_accuracy"], reverse=True)
+    difference = (ranked[0]["track_accuracy"] - ranked[1]["track_accuracy"]) * 100
+    st.success(f"The {ranked[0]['model']} performs best, by {difference:.1f} "
+               "percentage points over the next model at track level.")
 
     section_title("Accuracy comparison", "Overall scores and the score for every genre")
     col1, col2 = st.columns(2)
     with col1:
         with st.container(border=True):
-            show_fig(comparison_chart(mlp, cnn))
+            show_fig(comparison_chart(results))
     with col2:
         with st.container(border=True):
-            show_fig(genre_chart(mlp, cnn))
+            show_fig(genre_chart(results))
 
     section_title("Confusion matrices",
                   "Rows are the real genre, columns are the predicted genre. "
                   "Numbers on the diagonal are correct predictions.")
-    col3, col4 = st.columns(2)
-    with col3:
-        with st.container(border=True):
-            show_fig(confusion_chart(mlp, MLP_COLOR, "MLP confusion matrix"))
-    with col4:
-        with st.container(border=True):
-            show_fig(confusion_chart(cnn, CNN_COLOR, "CNN confusion matrix"))
+    for col, r in zip(st.columns(len(results)), results):
+        with col:
+            with st.container(border=True):
+                show_fig(confusion_chart(r))
 
     with st.expander("See training curves"):
         col5, col6 = st.columns(2)

@@ -13,6 +13,7 @@ from tensorflow import keras
 
 import config
 from feature_extraction import segment_audio, extract_features
+from yamnet_model import YAMNET_PATH, yamnet_features
 
 ALLOWED_EXTENSIONS = (".wav", ".mp3")
 MAX_DURATION = 600          # reject audio longer than 10 minutes (seconds)
@@ -94,11 +95,27 @@ def predict_genre(y):
         # Predict every segment, then average the probabilities
         mlp_probs = mlp.predict(scaler.transform(mfccs), verbose=0).mean(axis=0)
         cnn_probs = cnn.predict(mels, batch_size=64, verbose=0).mean(axis=0)
+
+        # Third model (only if it has been trained)
+        extra = {}
+        final_probs = cnn_probs
+        if YAMNET_PATH.exists():
+            if "yamnet" not in _cache:
+                _cache["yamnet"] = joblib.load(YAMNET_PATH)
+            saved = _cache["yamnet"]
+            yamnet_probs = saved["model"].predict_proba(yamnet_features(y)).mean(axis=0)
+            w = saved["weight"]
+            final_probs = w * yamnet_probs + (1 - w) * (cnn_probs + mlp_probs) / 2
+            extra = {"yamnet_probs": yamnet_probs,
+                     "yamnet_genre": config.GENRES[int(np.argmax(yamnet_probs))]}
     except Exception:
         raise AudioError("The audio could not be processed. Please try another file.")
 
     return {
         "num_segments": len(segments),
+        **extra,
+        "final_probs": final_probs,
+        "final_genre": config.GENRES[int(np.argmax(final_probs))],
         "mlp_probs": mlp_probs,
         "cnn_probs": cnn_probs,
         "mlp_genre": config.GENRES[int(np.argmax(mlp_probs))],

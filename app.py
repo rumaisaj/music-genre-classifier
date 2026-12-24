@@ -71,13 +71,18 @@ def plot_probabilities(probs, color):
 
 
 def result_hero(result):
-    genre = result["cnn_genre"]
-    confidence = float(result["cnn_probs"].max() * 100)
+    # show the model that is most confident about this song
+    names = {"yamnet": "YAMNet", "cnn": "CNN", "mlp": "MLP"}
+    best = max((n for n in names if f"{n}_probs" in result),
+               key=lambda n: result[f"{n}_probs"].max())
+    genre = result[f"{best}_genre"]
+    confidence = float(result[f"{best}_probs"].max() * 100)
+    source = f"{names[best]} model (most confident)"
     icon = ICONS.get(genre, "🎵")
     st.markdown(
         f'<div class="gf-result"><div class="gf-result-icon">{icon}</div>'
         f'<div class="gf-result-body">'
-        f'<div class="gf-result-label">Predicted genre · CNN model (the more accurate one)</div>'
+        f'<div class="gf-result-label">Predicted genre · {source}</div>'
         f'<div class="gf-result-genre">{genre.upper()}</div>'
         f'<div class="gf-result-conf">{confidence:.1f}% confidence</div>'
         f'<div class="gf-meter"><span style="width:{confidence:.1f}%"></span></div>'
@@ -165,7 +170,7 @@ def prediction_tab():
     show_html(get_inspection(file_bytes, uploaded.name), height=350)
 
     try:
-        with st.spinner("Running the MLP and CNN models..."):
+        with st.spinner("Running the models..."):
             result = get_prediction(file_bytes, uploaded.name)
     except AudioError as error:
         st.error(str(error))
@@ -179,24 +184,32 @@ def prediction_tab():
                   f"{result['num_segments']} segments analysed · probabilities averaged for each model")
     result_hero(result)
 
-    if result["mlp_genre"] == result["cnn_genre"]:
-        st.success(f"Both models agree: **{result['cnn_genre'].upper()}**.")
+    names = [n for n in ("mlp", "cnn", "yamnet") if f"{n}_genre" in result]
+    if len({result[f"{n}_genre"] for n in names}) == 1:
+        st.success(f"All models agree: **{result['final_genre'].upper()}**.")
     else:
-        st.warning("The two models disagree. The CNN is usually more accurate.")
+        st.warning("The models disagree, so treat this result with care.")
 
-    col_mlp, col_cnn = st.columns(2)
+    columns = st.columns(3 if "yamnet_probs" in result else 2)
+    col_mlp, col_cnn = columns[0], columns[1]
     with col_mlp:
         model_card("MLP model", "Learns from MFCC numbers",
                    result["mlp_genre"], result["mlp_probs"], ROSE)
     with col_cnn:
         model_card("CNN model", "Learns from the Mel Spectrogram image",
                    result["cnn_genre"], result["cnn_probs"], LILAC)
+    if "yamnet_probs" in result:
+        with columns[2]:
+            model_card("YAMNet model", "Learns from sound features",
+                       result["yamnet_genre"], result["yamnet_probs"], "#6FB3A8")
 
     table = pd.DataFrame({
         "Genre": config.GENRES,
         "MLP (%)": (result["mlp_probs"] * 100).round(1),
         "CNN (%)": (result["cnn_probs"] * 100).round(1),
     })
+    if "yamnet_probs" in result:
+        table["YAMNet (%)"] = (result["yamnet_probs"] * 100).round(1)
     with st.expander("See all probabilities in a table"):
         st.dataframe(table, hide_index=True)
 
