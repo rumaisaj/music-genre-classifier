@@ -52,7 +52,7 @@ Create a Python 3.11 virtual environment, run `pip install -r requirements.txt`,
   - Genre training and testing: data_prep, split_data, model_defs, train_mlp, train_cnn, compare_models
 - src/emotion/: voice emotion code
   - Used by the app: emotion_features, predict_emotion
-  - Training and testing: prepare_*, split_urduser, extract_*, emotion_models, train_emotion, train_emotion_noise, compare_emotion, compare_noise, noise_table, check_pipeline
+  - Training and testing: prepare_*, split_urduser, extract_*, emotion_models, train_emotion, train_emotion_noise, compare_emotion, noise_table, check_pipeline
 - models/ and results/: music genre models and results
 - models/emotion/ and results/emotion/: voice emotion models and results (4 emotions are used by the app, 7 emotions are an extra experiment)
 - The datasets are not stored here. See the credits above.
