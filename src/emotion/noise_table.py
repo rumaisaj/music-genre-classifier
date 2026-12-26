@@ -1,6 +1,6 @@
 # src/emotion/noise_table.py
 # Measures the four 4-emotion models on clean and noisy audio and saves one table.
-# Same 100 unseen-speaker clips and the same noise as compare_noise.py.
+# Uses 100 unseen-speaker clips with added noise.
 
 import json
 import sys
