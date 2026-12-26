@@ -280,6 +280,6 @@ Genrefier/
 
   **🎵 Genrefier: Turning Audio into Predictions with AI**
 
-  Made with ❤️ at Hamdard University
+ 
 
 </div>
