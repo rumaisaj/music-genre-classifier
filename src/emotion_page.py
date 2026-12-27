@@ -55,13 +55,20 @@ def plot_probabilities(probs, color):
     return fig
 
 
+def best_model(result):
+    mlp_conf = float(result["mlp_probs"].max() * 100)
+    cnn_conf = float(result["cnn_probs"].max() * 100)
+    if mlp_conf > cnn_conf:
+        return "MLP", result["mlp_emotion"], mlp_conf
+    return "CNN", result["cnn_emotion"], cnn_conf
+
+
 def result_hero(result):
-    emotion = result["cnn_emotion"]
-    confidence = float(result["cnn_probs"].max() * 100)
+    model, emotion, confidence = best_model(result)
     st.markdown(
         f'<div class="gf-result"><div class="gf-result-icon">{ICONS.get(emotion, "🎙️")}</div>'
         f'<div class="gf-result-body">'
-        f'<div class="gf-result-label">Emotion in the voice · CNN model (the more accurate one)</div>'
+        f'<div class="gf-result-label">Emotion in the voice · {model} model (higher confidence)</div>'
         f'<div class="gf-result-genre">{emotion.upper()}</div>'
         f'<div class="gf-result-conf">{confidence:.1f}% confidence</div>'
         f'<div class="gf-meter"><span style="width:{confidence:.1f}%"></span></div>'
@@ -144,7 +151,9 @@ def show():
     if result["mlp_emotion"] == result["cnn_emotion"]:
         st.success(f"Both models agree: **{result['cnn_emotion'].upper()}**.")
     else:
-        st.warning("The two models disagree. The CNN is usually more accurate.")
+        model, _, _ = best_model(result)
+        st.warning(f"The two models disagree. Showing the {model} result "
+                   "because its confidence is higher.")
 
     col_mlp, col_cnn = st.columns(2)
     with col_mlp:
